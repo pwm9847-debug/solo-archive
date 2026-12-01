@@ -23,13 +23,13 @@
   else {
     var intro = doc.createElement("div");
     intro.className = "intro";
-    intro.innerHTML = '<div class="intro-in"><b></b><span>SOLO FOUNDER ARCHIVE</span></div>';
+    intro.innerHTML = '<div class="intro-panes"><i></i><i></i><i></i></div><div class="intro-in"><b></b><span>SOLO FOUNDER ARCHIVE</span><em></em></div>';
     intro.querySelector("b").textContent = S.name;
     body.appendChild(intro);
     body.style.overflow = "hidden";
     safe(function () { sessionStorage.setItem("intro", "1"); });
-    setTimeout(function () { intro.classList.add("out"); ready(); }, 1500);
-    setTimeout(function () { intro.remove(); body.style.overflow = ""; }, 2700);
+    setTimeout(function () { intro.classList.add("out"); ready(); }, 2300);
+    setTimeout(function () { intro.remove(); body.style.overflow = ""; }, 3500);
   }
 
   /* --- 키워드 띠 --- */
@@ -106,10 +106,14 @@
       title: "개인정보처리방침",
       html:
         '<p class="upd">2026.11.24 시행</p>' +
-        '<h4>1. 받는 정보</h4><p>일부 자료를 받기 전에 남기는 한 줄 답변만 받아요. 이름, 이메일, 전화번호는 이 사이트가 받지 않아요. 답변에 개인 정보나 고객 정보는 적지 말아 주세요.</p>' +
-        '<h4>2. 쓰는 곳</h4><p>다음 자료를 만들 때 어떤 상황이 많은지 보는 용도로만 써요. 다른 곳에 팔거나 넘기지 않아요.</p>' +
-        '<h4>3. 보관</h4><p>' + (S.answerEndpoint ? "남겨 주신 답변은 운영자가 연결한 폼 서비스에 저장되고, 삭제를 요청하시면 지워요." : "현재 남겨 주신 답변은 쓰시는 브라우저 안에만 저장돼요. 브라우저 기록을 지우면 함께 지워져요.") + ' 요청함의 공감 표시도 브라우저 안에만 저장돼요.</p>' +
-        '<h4>4. 외부 서비스</h4><p>뉴스레터 구독과 자료 요청은 외부 서비스(구독 서비스, 폼 서비스)에서 처리해요. 이때 입력하시는 정보는 해당 서비스의 방침을 따라요. 이 사이트는 글꼴을 불러오기 위해 jsDelivr와 Google Fonts에 접속해요.</p>' +
+        (S.supabaseUrl
+          ? '<h4>1. 받는 정보</h4><p>가입할 때 <b>이름, 이메일, 비밀번호</b>를 받아요. 비밀번호는 암호화돼 저장되고 운영자도 볼 수 없어요. 선택 항목으로 새 자료 메일 수신 동의 여부를 받아요. 이용하시면서 남긴 한 줄 답변, 받은 자료와 담은 자료 기록이 계정에 저장돼요. 답변에 개인 정보나 고객 정보는 적지 말아 주세요.</p>' +
+            '<h4>2. 쓰는 곳</h4><p>자료 제공과 계정 관리, 내 서랍 화면 보여 주기에 써요. 남긴 답변은 다음 자료를 만들 때 어떤 상황이 많은지 보는 용도로만 써요. 수신에 동의하신 분께만 새 자료 소식을 보내요. 다른 곳에 팔거나 넘기지 않아요.</p>' +
+            '<h4>3. 보관과 삭제</h4><p>가입 정보와 기록은 외부 서비스(Supabase)의 서버에 저장돼요. 계정을 지워 달라고 요청하시면 남긴 답과 기록까지 함께 지워요. 지우지 않는 한 계정이 있는 동안 보관해요.</p>'
+          : '<h4>1. 받는 정보</h4><p>일부 자료를 받기 전에 남기는 한 줄 답변만 받아요. 이름, 이메일, 전화번호는 이 사이트가 받지 않아요. 답변에 개인 정보나 고객 정보는 적지 말아 주세요.</p>' +
+            '<h4>2. 쓰는 곳</h4><p>다음 자료를 만들 때 어떤 상황이 많은지 보는 용도로만 써요. 다른 곳에 팔거나 넘기지 않아요.</p>' +
+            '<h4>3. 보관</h4><p>' + (S.answerEndpoint ? "남겨 주신 답변은 운영자가 연결한 폼 서비스에 저장되고, 삭제를 요청하시면 지워요." : "현재 남겨 주신 답변은 쓰시는 브라우저 안에만 저장돼요. 브라우저 기록을 지우면 함께 지워져요.") + ' 요청함의 공감 표시도 브라우저 안에만 저장돼요.</p>') +
+        '<h4>4. 외부 서비스</h4><p>' + (S.supabaseUrl ? "가입과 로그인, 기록 저장은 Supabase를 써요. " : "") + '뉴스레터 구독과 자료 요청은 외부 서비스(구독 서비스, 폼 서비스)에서 처리해요. 이때 입력하시는 정보는 해당 서비스의 방침을 따라요. 이 사이트는 글꼴과 프로그램 파일을 불러오기 위해 jsDelivr와 Google Fonts에 접속해요.</p>' +
         '<h4>5. 삭제와 문의</h4><p>남기신 답변을 지우고 싶으시면 아래로 연락해 주세요. 지울 수 있는 만큼 바로 지워요.</p><p>' + mail + '</p>'
     }
   };

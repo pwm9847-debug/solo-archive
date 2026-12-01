@@ -10,7 +10,13 @@ window.SITE = {
   author: "시므온",
   // 구글 폼 등으로 "남겨주신 답"을 받고 싶으면 폼 전송 주소를 넣으세요. 비워 두면 브라우저에만 저장돼요.
   answerEndpoint: "",
-  contact: "gy432@naver.com",               // 문의·삭제 요청을 받을 이메일. 개인정보처리방침에 표시돼요.
+  // Supabase 연결 (비워 두면 로그인 버튼이 숨겨져요). 프로젝트 설정 > API 에서 복사하세요.
+  supabaseUrl: "https://tzqxsslnqsyfogsdiksh.supabase.co",
+  supabaseKey: "sb_publishable_VRKbcINspI7bHI-VsNzftA_G-55-lDo",          // anon(publishable) 키만 넣으세요. service_role 키는 절대 넣지 마세요.
+  kakaoLogin: true,            // Supabase에서 카카오를 켠 뒤 true로 바꾸세요.
+  naverLogin: false,           // 네이버를 연결한 뒤 true로 바꾸세요.
+  requireLogin: false,         // true면 '답변 후 받기' 자료를 로그인해야 받을 수 있어요.
+  contact: "gy432@naver.com",             // 문의·삭제 요청을 받을 이메일. 개인정보처리방침에 표시돼요.
   newsletterUrl: "",           // 스티비/메일침프 구독 페이지 주소
   requestFormUrl: ""           // 자료 요청 구글 폼 주소
 };

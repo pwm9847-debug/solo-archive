@@ -26,6 +26,7 @@
     <label class="search">
       <input id="q" type="search" placeholder="search" autocomplete="off" aria-label="자료 검색">
     </label>
+    <div class="auth" id="authSlot"></div>
   </div>
 </header>
 
@@ -185,6 +186,12 @@
     <p id="dDesc" class="d-desc"></p>
     <dl class="d-info" id="dInfo"></dl>
 
+    <div id="needLogin" class="gate" hidden>
+      <label>이 자료는 가입하고 받을 수 있어요</label>
+      <small>이름과 이메일만 있으면 1분이면 돼요. 가입하면 받은 자료를 모아 볼 수 있어요.</small>
+      <div class="row"><button type="button" class="btn" data-auth="join">가입</button><button type="button" class="btn ghost" data-auth="login">로그인</button></div>
+    </div>
+
     <form id="gate" class="gate" hidden>
       <label for="ans">받기 전에, 지금 상황을 한 줄만 알려 주세요</label>
       <textarea id="ans" rows="3" maxlength="300" placeholder="예) 문의는 주 2~3건 오는데 결제까지 가는 건 한 달에 한 번이에요"></textarea>
@@ -196,10 +203,13 @@
       <a class="btn" id="getBtn" href="#" download>download</a>
       <p id="getNote" class="get-note"></p>
     </div>
+    <button type="button" class="save" id="saveBtn" hidden>담기</button>
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="data.js"></script>
+<script src="auth.js"></script>
 <script src="app.js"></script>
 <script src="fx.js"></script>
 </body>

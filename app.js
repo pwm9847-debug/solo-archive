@@ -5,6 +5,9 @@
   var $ = function (id) { return document.getElementById(id); };
   var state = { cat: "전체", stage: "전체", q: "" };
   var current = null;
+  var DBX = window.DB || { ready: false, user: null };
+  var mine = { answers: {}, saved: {}, got: {} };
+  var counts = {};
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -72,7 +75,7 @@
     c.appendChild(el("p", "", m.desc));
     var f = el("div", "card-foot");
     f.appendChild(el("span", "mono", m.id + " · " + m.date));
-    f.appendChild(el("span", "", m.format + " " + m.pages + " · 개정 " + m.rev));
+    f.appendChild(el("span", "", m.format + " " + m.pages + (counts[m.id] ? " · 받아감 " + counts[m.id] : "") + " · 개정 " + m.rev));
     c.appendChild(f);
     c.addEventListener("click", function () { openDrawer(m.id); });
     return c;
@@ -164,10 +167,16 @@
     [["형식", m.format + " " + m.pages], ["대상", m.stages.join(" · ")], ["개정", m.rev + "회"]].forEach(function (r) {
       info.appendChild(el("dt", "", r[0])); info.appendChild(el("dd", "", r[1]));
     });
-    var answered = (store("answers") || {})[m.id];
-    $("gate").hidden = !(m.access === "gate" && !answered);
-    $("getBox").hidden = !(m.access === "free" || answered);
+    var answered = (store("answers") || {})[m.id] || (DBX.user && mine.answers[m.id]);
+    var needLogin = !!(S.requireLogin && DBX.ready && m.access === "gate" && !DBX.user);
+    $("needLogin").hidden = !needLogin;
+    $("gate").hidden = !(m.access === "gate" && !answered && !needLogin);
+    $("getBox").hidden = !((m.access === "free" || answered) && !needLogin);
     if (!$("getBox").hidden) setGet(m);
+    var sb = $("saveBtn");
+    sb.hidden = !DBX.ready;
+    sb.textContent = DBX.user && mine.saved[m.id] ? "담음 ✓" : "담기";
+    sb.classList.toggle("on", !!(DBX.user && mine.saved[m.id]));
     $("ans").value = "";
     $("drawer").hidden = false;
     document.body.style.overflow = "hidden";
@@ -195,12 +204,40 @@
     if (S.answerEndpoint) {
       try { fetch(S.answerEndpoint, { method: "POST", mode: "no-cors", body: new URLSearchParams({ material: current.id, answer: text }) }); } catch (err) {}
     }
+    if (DBX.user) {
+      mine.answers[current.id] = text;
+      DBX.saveAnswer(current.id, text).catch(function () { say("답은 받았는데 저장하지 못했어요. 다시 시도해 주세요."); });
+    }
     $("gate").hidden = true;
     $("getBox").hidden = false;
     setGet(current);
     say("남겨 주셔서 고마워요. 이제 받으실 수 있어요.");
   });
-  $("getBtn").addEventListener("click", function () { if (this.getAttribute("aria-disabled") !== "true") say("다운로드를 시작했어요."); });
+  $("getBtn").addEventListener("click", function () {
+    if (this.getAttribute("aria-disabled") === "true") return;
+    say("다운로드를 시작했어요.");
+    if (DBX.user && current) { mine.got[current.id] = true; DBX.logDownload(current.id); }
+  });
+  $("saveBtn").addEventListener("click", function () {
+    if (!DBX.user) { DBX.openAuth("join"); return; }
+    var id = current.id, on = !mine.saved[id];
+    if (on) mine.saved[id] = true; else delete mine.saved[id];
+    this.textContent = on ? "담음 ✓" : "담기"; this.classList.toggle("on", on);
+    DBX.setSaved(id, on).catch(function () { say("저장하지 못했어요. 다시 시도해 주세요."); });
+  });
 
   renderGrid(); renderFinder(); renderReq();
+
+  window.APP = { openDrawer: openDrawer };
+  if (DBX.ready) {
+    DBX.counts().then(function (c) { counts = c; renderGrid(); }).catch(function () {});
+    DBX.onChange(function () {
+      var keep = $("ans").value;
+      var load = DBX.user ? DBX.myData() : Promise.resolve({ answers: {}, saved: {}, got: {} });
+      load.then(function (d) {
+        mine = d;
+        if (!$("drawer").hidden && current) { openDrawer(current.id); $("ans").value = keep; }
+      }).catch(function () {});
+    });
+  }
 })();
