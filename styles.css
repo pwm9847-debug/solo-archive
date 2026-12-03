@@ -332,3 +332,6 @@ select{border:1px solid var(--line-2);background:transparent;border-radius:0;pad
 .social button[hidden]{display:none}
 .social button:only-child,.social:has(button[hidden]) button{grid-column:1/-1}
 .social-note[hidden]{display:none}
+.my-mkt{display:flex;gap:10px;align-items:flex-start;margin-top:26px;padding:14px;background:var(--tint);font-size:13px;color:var(--ink-2);cursor:pointer}
+.my-mkt input{margin-top:4px}
+#my .my-mkt+.btn{margin-top:18px}

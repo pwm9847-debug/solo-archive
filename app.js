@@ -6,7 +6,7 @@
   var state = { cat: "전체", stage: "전체", q: "" };
   var current = null;
   var DBX = window.DB || { ready: false, user: null };
-  var mine = { answers: {}, saved: {}, got: {} };
+  var mine = { answers: {}, saved: {}, got: {}, votes: {} };
   var counts = {};
 
   function el(tag, cls, text) {
@@ -102,10 +102,14 @@
     pl.appendChild(li);
   });
   var N = window.NOTE;
-  $("noteMeta").textContent = "운영자 한마디 · " + N.date;
-  $("noteTitle").textContent = N.title;
-  N.body.forEach(function (t) { $("noteBody").appendChild(el("p", "", t)); });
-  $("noteSign").textContent = S.author;
+  if (N) {
+    $("noteMeta").textContent = "운영자 한마디 · " + N.date;
+    $("noteTitle").textContent = N.title;
+    N.body.forEach(function (t) { $("noteBody").appendChild(el("p", "", t)); });
+    $("noteSign").textContent = S.author;
+  } else {
+    document.querySelector(".op-note").hidden = true;
+  }
 
   /* --- 자료 찾기 --- */
   var f = { stage: null, scene: null };
@@ -129,31 +133,41 @@
   }
 
   /* --- 요청함 --- */
-  var voted = store("voted") || {};
+  var voted = store("voted") || {};   // 로그인 기능이 꺼져 있을 때만 브라우저에 저장해요
+  var reqCounts = {};                 // 로그인한 방문자들이 실제로 누른 공감 수
+  function myVote(k) { return DBX.ready ? !!mine.votes[k] : !!voted[k]; }
   function renderReq() {
     var ul = $("reqList"); ul.innerHTML = "";
-    window.REQUESTS.slice().sort(function (a, b) { return b.votes - a.votes; }).forEach(function (r) {
-      var li = el("li");
-      var t = el("span", "t", r.title);
-      t.appendChild(el("span", "w", r.who));
-      li.appendChild(t);
-      var on = !!voted[r.title];
-      var b = el("button", "vote" + (on ? " on" : ""), "공감 " + (r.votes + (on ? 1 : 0)));
-      b.type = "button";
-      b.addEventListener("click", function () {
-        voted[r.title] = !voted[r.title];
-        store("voted", voted);
-        renderReq();
+    window.REQUESTS.map(function (r, i) { return { r: r, i: i, n: reqCounts[r.key] || 0 }; })
+      .sort(function (a, b) { return b.n - a.n || a.i - b.i; })
+      .forEach(function (x) {
+        var r = x.r, li = el("li");
+        li.appendChild(el("span", "t", r.title));
+        var on = myVote(r.key);
+        var n = x.n + (!DBX.ready && on ? 1 : 0);
+        var b = el("button", "vote" + (on ? " on" : ""), n ? "공감 " + n : "공감");
+        b.type = "button";
+        b.addEventListener("click", function () {
+          if (!DBX.ready) { voted[r.key] = !voted[r.key]; store("voted", voted); renderReq(); return; }
+          if (!DBX.user) { DBX.openAuth("login"); say("공감은 로그인하면 누를 수 있어요."); return; }
+          var now = !mine.votes[r.key];
+          if (now) mine.votes[r.key] = true; else delete mine.votes[r.key];
+          reqCounts[r.key] = Math.max(0, (reqCounts[r.key] || 0) + (now ? 1 : -1));
+          renderReq();
+          DBX.setVote(r.key, now).catch(function () { say("공감을 저장하지 못했어요. 다시 눌러 주세요."); });
+        });
+        li.appendChild(b);
+        ul.appendChild(li);
       });
-      li.appendChild(b);
-      ul.appendChild(li);
-    });
-    var n = window.NEXT;
+    var nx = window.NEXT;
+    $("next").hidden = !nx;
     $("next").innerHTML = "";
-    $("next").appendChild(el("span", "mono", "다음에 올라올 자료 · " + n.tag));
-    $("next").appendChild(el("h3", "", n.title));
-    $("next").appendChild(el("p", "", n.desc));
-    $("next").appendChild(el("p", "mono", n.when));
+    if (nx) {
+      $("next").appendChild(el("span", "mono", "다음에 올라올 자료" + (nx.tag ? " · " + nx.tag : "")));
+      $("next").appendChild(el("h3", "", nx.title));
+      if (nx.desc) $("next").appendChild(el("p", "", nx.desc));
+      if (nx.when) $("next").appendChild(el("p", "mono", nx.when));
+    }
   }
 
   /* --- 상세 드로어 --- */
@@ -231,11 +245,13 @@
   window.APP = { openDrawer: openDrawer };
   if (DBX.ready) {
     DBX.counts().then(function (c) { counts = c; renderGrid(); }).catch(function () {});
+    DBX.requestCounts().then(function (c) { reqCounts = c; renderReq(); }).catch(function () {});
     DBX.onChange(function () {
       var keep = $("ans").value;
-      var load = DBX.user ? DBX.myData() : Promise.resolve({ answers: {}, saved: {}, got: {} });
+      var load = DBX.user ? DBX.myData() : Promise.resolve({ answers: {}, saved: {}, got: {}, votes: {} });
       load.then(function (d) {
         mine = d;
+        renderReq();
         if (!$("drawer").hidden && current) { openDrawer(current.id); $("ans").value = keep; }
       }).catch(function () {});
     });

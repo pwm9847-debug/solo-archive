@@ -57,13 +57,34 @@
     return Promise.all([
       sb.from("answers").select("material_id,answer"),
       sb.from("saved").select("material_id"),
-      sb.from("downloads").select("material_id")
+      sb.from("downloads").select("material_id"),
+      sb.from("request_votes").select("request_key")
     ]).then(function (rs) {
-      var d = { answers: {}, saved: {}, got: {} };
+      var d = { answers: {}, saved: {}, got: {}, votes: {} };
       (rs[0].data || []).forEach(function (x) { d.answers[x.material_id] = x.answer; });
       (rs[1].data || []).forEach(function (x) { d.saved[x.material_id] = true; });
       (rs[2].data || []).forEach(function (x) { d.got[x.material_id] = true; });
+      (rs[3].data || []).forEach(function (x) { d.votes[x.request_key] = true; });
       return d;
+    });
+  };
+  DB.requestCounts = function () {
+    return sb.rpc("request_vote_counts").then(function (r) {
+      var o = {}; (r.data || []).forEach(function (x) { o[x.request_key] = Number(x.n); }); return o;
+    });
+  };
+  DB.setVote = function (key, on) {
+    var q = on
+      ? sb.from("request_votes").upsert({ user_id: DB.user.id, request_key: key }, { onConflict: "user_id,request_key", ignoreDuplicates: true })
+      : sb.from("request_votes").delete().eq("user_id", DB.user.id).eq("request_key", key);
+    return q.then(function (r) { if (r.error) throw r.error; });
+  };
+  DB.getMarketing = function () {
+    return sb.from("profiles").select("marketing").eq("id", DB.user.id).maybeSingle().then(function (r) { return !!(r.data && r.data.marketing); });
+  };
+  DB.setMarketing = function (on) {
+    return sb.from("profiles").update({ marketing: !!on }).eq("id", DB.user.id).select("marketing").then(function (r) {
+      if (r.error || !r.data || !r.data.length) throw (r.error || { message: "no row" });
     });
   };
   DB.saveAnswer = function (id, text) {
@@ -218,6 +239,17 @@
       body.appendChild(el("h4", "", "남긴 답"));
       if (!an.length) body.appendChild(el("p", "my-empty", "아직 남긴 답이 없어요."));
       an.forEach(function (id) { var q = el("div", "my-ans"); q.appendChild(el("small", "mono", titleOf(id))); q.appendChild(el("p", "", d.answers[id])); body.appendChild(q); });
+      var mk = el("label", "my-mkt"), ck = doc.createElement("input");
+      ck.type = "checkbox"; ck.disabled = true;
+      mk.appendChild(ck); mk.appendChild(el("span", "", "새 자료가 올라오면 메일로 받을게요 (광고성 정보 수신 동의, 언제든 바꿀 수 있어요)"));
+      body.appendChild(mk);
+      DB.getMarketing().then(function (v) { ck.checked = v; ck.disabled = false; }).catch(function () {});
+      ck.addEventListener("change", function () {
+        var want = ck.checked; ck.disabled = true;
+        DB.setMarketing(want).then(function () { say(want ? "새 자료 소식을 메일로 보내 드릴게요." : "메일 수신을 껐어요."); })
+          .catch(function () { ck.checked = !want; say("저장하지 못했어요. 잠시 뒤 다시 해 주세요."); })
+          .then(function () { ck.disabled = false; });
+      });
       var out = el("button", "btn ghost", "로그아웃"); out.type = "button";
       out.addEventListener("click", function () { DB.signOut().then(function () { my.hidden = true; say("로그아웃했어요."); }); });
       body.appendChild(out);
