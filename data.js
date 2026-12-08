@@ -14,7 +14,7 @@ window.SITE = {
   supabaseUrl: "https://tzqxsslnqsyfogsdiksh.supabase.co",
   supabaseKey: "sb_publishable_VRKbcINspI7bHI-VsNzftA_G-55-lDo",          // anon(publishable) 키만 넣으세요. service_role 키는 절대 넣지 마세요.
   kakaoLogin: true,            // Supabase에서 카카오를 켠 뒤 true로 바꾸세요.
-  naverLogin: false,           // 네이버를 연결한 뒤 true로 바꾸세요.
+  naverLogin: true,            // 네이버를 연결한 뒤 true로 바꾸세요.
   requireLogin: false,         // true면 '답변 후 받기' 자료를 로그인해야 받을 수 있어요.
   contact: "gy432@naver.com",             // 문의·삭제 요청을 받을 이메일. 개인정보처리방침에 표시돼요.
   newsletterUrl: "",           // 스티비/메일침프 구독 페이지 주소
